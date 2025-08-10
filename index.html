@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hand Cricket Game</title>
+<style>
+    body { font-family: Arial, sans-serif; background: #f4f4f4; margin: 0; text-align: center; }
+    h1 { background: #2196f3; color: white; padding: 15px; margin: 0; }
+    .screen { display: none; padding: 20px; }
+    .active { display: block; }
+    button { padding: 10px 20px; margin: 10px; font-size: 16px; cursor: pointer; border: none; background: #2196f3; color: white; border-radius: 5px; }
+    button:hover { background: #0b7dda; }
+    .hand-grid { display: grid; grid-template-columns: repeat(3, 80px); gap: 10px; justify-content: center; margin-top: 20px; }
+    .hand { background: white; padding: 10px; border: 2px solid #2196f3; border-radius: 10px; cursor: pointer; }
+    .hand img { width: 60px; }
+    .timer { font-size: 24px; font-weight: bold; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<h1>Hand Cricket</h1>
+
+<div id="menu" class="screen active">
+    <h2>Select Mode</h2>
+    <button onclick="startMultiplayer()">Multiplayer</button>
+    <button onclick="startSingleplayer()">Single Player</button>
+</div>
+
+<div id="modeSelect" class="screen">
+    <h2>Select Difficulty</h2>
+    <button onclick="setSingleMode('easy')">Easy (1 over, 1 wicket)</button>
+    <button onclick="setSingleMode('medium')">Medium (3 overs, 2 wickets)</button>
+    <button onclick="setSingleMode('hard')">Hard (∞ overs, 10 wickets)</button>
+</div>
+
+<div id="game" class="screen">
+    <h2 id="statusText">Make your choice!</h2>
+    <div class="timer" id="timer">15</div>
+    <div class="hand-grid" id="handOptions"></div>
+    <h3 id="scoreBoard">Score: 0 | Wickets: 0</h3>
+    <button onclick="exitGame()">Exit Game</button>
+</div>
+
+<script>
+let mode = "";
+let overs = 0, wickets = 0, score = 0;
+let ballsLeft = 0, wicketsLeft = 0;
+let timerInterval;
+let robotChoice = 0;
+
+function startMultiplayer() {
+    mode = "multi";
+    alert("Multiplayer: Both players choose gesture in 15s. Results shown together.");
+    initGame(2, 1); // example
+}
+
+function startSingleplayer() {
+    document.getElementById("menu").classList.remove("active");
+    document.getElementById("modeSelect").classList.add("active");
+}
+
+function setSingleMode(diff) {
+    mode = "single";
+    if(diff === "easy"){ overs = 1; wickets = 1; }
+    if(diff === "medium"){ overs = 3; wickets = 2; }
+    if(diff === "hard"){ overs = Infinity; wickets = 10; }
+    initGame(overs, wickets);
+}
+
+function initGame(ov, wk) {
+    score = 0;
+    ballsLeft = ov === Infinity ? Infinity : ov * 6;
+    wicketsLeft = wk;
+    document.getElementById("modeSelect").classList.remove("active");
+    document.getElementById("menu").classList.remove("active");
+    document.getElementById("game").classList.add("active");
+    generateHands();
+    startTurn();
+}
+
+function generateHands() {
+    let container = document.getElementById("handOptions");
+    container.innerHTML = "";
+    for(let i=1;i<=6;i++){
+        let btn = document.createElement("div");
+        btn.className = "hand";
+        btn.innerHTML = `<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Hand_${i}_fingers.svg/512px-Hand_${i}_fingers.svg.png" alt="${i}">`;
+        btn.onclick = ()=> selectHand(i);
+        container.appendChild(btn);
+    }
+}
+
+function startTurn() {
+    document.getElementById("statusText").innerText = "Make your gesture!";
+    let time = 15;
+    document.getElementById("timer").innerText = time;
+    clearInterval(timerInterval);
+    if(mode === "single") robotChoice = Math.floor(Math.random()*6)+1;
+    timerInterval = setInterval(()=>{
+        time--;
+        document.getElementById("timer").innerText = time;
+        if(time <= 0){
+            clearInterval(timerInterval);
+            autoSelect();
+        }
+    },1000);
+}
+
+function selectHand(choice) {
+    clearInterval(timerInterval);
+    if(mode === "single") {
+        if(choice === robotChoice){
+            wicketsLeft--;
+            alert("OUT! Robot chose " + robotChoice);
+        } else {
+            score += choice;
+            alert("You scored " + choice);
+        }
+        updateScore();
+        if(wicketsLeft <= 0 || ballsLeft === 0) {
+            endGame();
+        } else {
+            if(ballsLeft !== Infinity) ballsLeft--;
+            startTurn();
+        }
+    }
+}
+
+function autoSelect() {
+    alert("Time up! Auto-picked 1");
+    selectHand(1);
+}
+
+function updateScore() {
+    document.getElementById("scoreBoard").innerText = `Score: ${score} | Wickets: ${wickets-wicketsLeft}`;
+}
+
+function endGame() {
+    alert(`Game Over! Final Score: ${score}`);
+    exitGame();
+}
+
+function exitGame() {
+    document.getElementById("game").classList.remove("active");
+    document.getElementById("menu").classList.add("active");
+}
+</script>
+</body>
+</html>
